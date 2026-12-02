@@ -6,23 +6,25 @@ hướng dẫn. Source và test quyết định hiện trạng; plan không ch�
 
 ## Mục đích và khái niệm
 
-DocAI thử nghiệm Document Intelligence cho hai domain ngang hàng: Invoice/
-Receipt và Contract. Cả Track A (Classic layout → OCR → KIE) và Track B
-(VLM-native) đều hướng tới cả hai domain. Product trả UnifiedDocumentOutput
-để người dùng rà soát; Research chỉ đo bằng output thật và ground truth đã xác
-minh. Fixture/mock chỉ chứng minh hành vi deterministic.
+DocAI tập trung vào một domain: rà soát hợp đồng dài trước khi ký. Track A
+(Classic layout → OCR → trích xuất) và Track B (VLM-native) là hai hướng xử lý
+cùng domain. Product trả kết quả có cấu trúc để người dùng rà soát; Research
+chỉ đo bằng output thật và ground truth đã xác minh. Fixture/mock chỉ chứng
+minh hành vi deterministic.
 
-- Domain task: việc nghiệp vụ, như Invoice field hoặc Contract clause extraction.
+- Domain task: việc nghiệp vụ, như trích xuất một nhóm điều khoản.
 - Track: hướng xử lý tài liệu; mỗi track có thể chứa nhiều model.
 - Model: checkpoint hoặc dịch vụ cụ thể chạy ở một hay nhiều stage.
 - Pipeline: chuỗi bước từ input, inference, mapping đến output.
 - Adapter: lớp nối giao diện Track với model/provider.
 - Ground truth: annotation tham chiếu đã xác minh.
 - Fixture: dữ liệu deterministic cho test, không phải benchmark.
+- Contract clause: nội dung có ý nghĩa pháp lý cần giữ nguyên text, loại
+  điều khoản và nguồn/trang khi hệ thống cung cấp được.
 
-Không đồng nhất Track với model hoặc domain. Contract clause cần nội dung và
-nguồn/trang; không ép thành scalar ngắn. Không tự tạo evidence, confidence hoặc
-risk khi engine chưa cung cấp.
+Không ép clause dài thành scalar ngắn. Không tự tạo evidence, confidence hoặc
+risk khi engine chưa cung cấp. DocAI không đưa ra tư vấn pháp lý hay quyết định
+thay cho người ký.
 
 ## Ownership và ranh giới
 
@@ -37,9 +39,10 @@ risk khi engine chưa cung cấp.
   API điều phối qua runner boundary, không chứa model/prompt internals.
 
 Schema Python là src/docai/shared/schema.py; browser mirror là
-frontend/src/types/document.ts. Mọi thay đổi contract phải xem cả hai,
-backward compatibility và cross-owner review. Schema-valid không chứng minh
-nội dung đúng tài liệu. Route parse hiện trả 501, không có inference thật.
+frontend/src/types/document.ts. Schema hiện còn giá trị enum Invoice/Receipt.
+Việc xóa enum cần cross-owner review về contract, API compatibility và
+TypeScript mirror. Các giá trị cũ không có nghĩa Invoice/Receipt còn thuộc
+phạm vi sản phẩm. Parse route hiện trả 501.
 
 ## Nhãn trạng thái và giới hạn
 
@@ -51,10 +54,11 @@ nội dung đúng tài liệu. Route parse hiện trả 501, không có inferenc
 - BLOCKED: prerequisite cụ thể chưa đạt.
 - NOT RUN: validation/runtime chưa chạy.
 
-Hiện health route IMPLEMENTED; schema/config BASELINE; Track A/B inference
-SCAFFOLD; model NOT SELECTED; data/ground truth/evaluation thật chưa có.
-Risk chỉ có type, chưa có rule runtime; Contract span model riêng chưa có.
-Compile/build hoặc fixture pass không phải benchmark/inference pass.
+Health route IMPLEMENTED; schema/config BASELINE; Track A/B inference SCAFFOLD;
+model NOT SELECTED; CUAD có trên máy nhưng quyền, split, ground truth và
+evaluation chưa được xác minh. Risk chỉ có type, chưa có rule runtime;
+Contract span/evidence model riêng chưa được chốt. Compile/build hoặc fixture
+pass không phải benchmark/inference pass.
 
 Không train/fine-tune, tải weights/dataset, gọi paid API/GPU, deploy hoặc thêm
 service/framework khi task chưa cho phép. Không đưa secret, dữ liệu nhạy cảm,

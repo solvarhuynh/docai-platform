@@ -1,2 +1,0 @@
-# Cài package API và các dependency tối thiểu trong pyproject.toml.
--e .[api]

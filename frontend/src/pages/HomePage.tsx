@@ -4,17 +4,17 @@ export function HomePage() {
   return (
     <section className="hero-grid">
       <div>
-        <p className="eyebrow">Document Intelligence platform</p>
-        <h1>Understand invoices and contracts with evidence.</h1>
+        <p className="eyebrow">Contract Review Assistant</p>
+        <h1>Review long contracts before signing.</h1>
         <p className="lead">
-          DocAI turns document-processing outputs into structured data and review signals.
-          FastAPI remains the only business backend; this React application is the web UI.
+          DocAI is designed to find important clauses and present their original
+          text with page references so people can review the contract themselves.
         </p>
       </div>
       <aside className="status-card">
-        <p className="eyebrow">Current delivery status</p>
+        <p className="eyebrow">Processing status</p>
         <StatusBadge label="SCAFFOLD" />
-        <p>Frontend structure is ready. Backend inference and end-to-end processing are not enabled yet.</p>
+        <p>The review workspace is a scaffold. Document extraction is not enabled yet.</p>
       </aside>
     </section>
   );

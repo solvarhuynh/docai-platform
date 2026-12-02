@@ -6,16 +6,16 @@ export function ResearchPage() {
       <div className="section-heading">
         <div>
           <p className="eyebrow">Research Lab</p>
-          <h2>Compare processing engines with real evidence.</h2>
+          <h2>Evaluate contract extraction with verified evidence.</h2>
         </div>
         <StatusBadge label="PLANNED" />
       </div>
       <p>
-        This area will compare Track A and Track B on Invoice and Contract using ground truth.
-        It must not render invented metrics.
+        Compare Track A and Track B on the same contract split and clause
+        annotations. This page does not display metrics until verified runs exist.
       </p>
       <div className="metric-list">
-        {['Precision / Recall / F1', 'Latency', 'Robustness', 'Cost', 'Agreement / disagreement'].map((metric) => (
+        {["Clause category", "Text and span", "Page evidence", "Coverage", "Latency"].map((metric) => (
           <span key={metric}>{metric}</span>
         ))}
       </div>

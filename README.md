@@ -1,169 +1,86 @@
 <p align="center">
-  <img src="frontend/banner.svg" alt="DocAI — Dual-Track Document Information Extraction" width="50%">
+  <img src="frontend/banner.svg" alt="DocAI" width="100%">
 </p>
+
+<p align="center"><strong>Trợ lý rà soát hợp đồng trước khi ký</strong></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/FastAPI-0.110%2B-009688?style=flat-square&amp;logo=fastapi&amp;logoColor=white" alt="FastAPI">
-  <img src="https://img.shields.io/badge/React-18_%2B_Vite-61DAFB?style=flat-square&amp;logo=react&amp;logoColor=20232A" alt="React 18 + Vite">
-  <img src="https://img.shields.io/badge/Pydantic-v2-E92063?style=flat-square" alt="Pydantic v2">
-  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker Compose">
-  <img src="https://img.shields.io/badge/Status-Scaffold-F59E0B?style=flat-square" alt="Status: Scaffold">
-</p>
-
-<p align="center"><strong>Nền tảng thử nghiệm trích xuất thông tin tài liệu (Invoice &amp; Contract) theo hai kiến trúc độc lập — Classic Multi-Stage và VLM-Native — dùng chung một API &amp; Output Contract.</strong></p>
-
-<p align="center">
-  <a href="#tổng-quan-dự-án">Tổng quan</a> ·
-  <a href="#kiến-trúc--hai-track-xử-lý">Hai track xử lý</a> ·
-  <a href="#cấu-trúc-repository">Cấu trúc repo</a> ·
-  <a href="#chạy-local-quick-start">Chạy local</a> ·
-  <a href="#hợp-đồng-api">API contract</a> ·
-  <a href="#kiểm-thử--tài-liệu">Kiểm thử &amp; Tài liệu</a>
+  <img alt="Frontend: React" src="https://img.shields.io/badge/Frontend-React-149eca?logo=react&amp;logoColor=white">
+  <img alt="Language: TypeScript" src="https://img.shields.io/badge/Language-TypeScript-3178c6?logo=typescript&amp;logoColor=white">
+  <img alt="Backend: Python 3.10+" src="https://img.shields.io/badge/Backend-Python%203.10%2B-3776ab?logo=python&amp;logoColor=white">
+  <img alt="API: FastAPI" src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&amp;logoColor=white">
 </p>
 
 ---
 
-## Tổng quan dự án
+## Tổng quan
 
-**DocAI** là dự án thử nghiệm và so sánh hai hướng tiếp cận AI để trích xuất dữ liệu có cấu trúc từ **Invoice** (hóa đơn) và **Contract** (hợp đồng). Hệ thống dùng **FastAPI** làm lớp điều phối thống nhất và giao diện **React + TypeScript + Vite** để thao tác trên cùng một schema đầu ra [`UnifiedDocumentOutput`](src/docai/shared/schema.py).
+DocAI tập trung vào việc giúp người dùng rà soát hợp đồng dài trước khi ký.
+Hệ thống hướng tới trích xuất các bên, mốc thời gian và điều khoản quan trọng,
+kèm nội dung gốc cùng trang nguồn để người dùng đối chiếu. DocAI hỗ trợ việc
+đọc và tìm thông tin; không thay thế tư vấn pháp lý hay quyết định của người ký.
 
-- **Track A — Classic Multi-Stage:** `tài liệu → layout → OCR → KIE → UnifiedDocumentOutput`
-- **Track B — VLM-Native:** `tài liệu + prompt → VLM → parse/validate → UnifiedDocumentOutput`
+## Mục lục
 
-> [!NOTE]
-> **Trạng thái hiện tại:** Cả **Track A** và **Track B** đều đang ở mức **scaffold**. Chưa chọn model/checkpoint chính thức và hai route parse (`/parse/classic`, `/parse/vlm`) hiện trả về `501 Not Implemented`. Prompt hoặc schema hợp lệ không được xem là bằng chứng inference đã chạy.
+- [Phạm vi sản phẩm](#phạm-vi-sản-phẩm)
+- [Hai hướng xử lý](#hai-hướng-xử-lý)
+- [Datasets](#datasets)
+- [Chạy cục bộ](#chạy-cục-bộ)
+- [Tài liệu nghiên cứu](#tài-liệu-nghiên-cứu)
 
----
+## Phạm vi sản phẩm
 
-## Kiến trúc & Hai track xử lý
+Đầu vào là hợp đồng nhiều trang. Kết quả hướng tới danh sách điều khoản có tên,
+nội dung trích dẫn và trang nguồn. Người dùng kiểm tra nội dung trên hợp đồng
+gốc trước khi đưa ra quyết định.
 
-```mermaid
-flowchart LR
-    DOC["Tài liệu đầu vào<br/>(Invoice / Contract)"] --> API["FastAPI Service<br/>src/docai/api.py"]
-    API -->|"/parse/classic"| TA["Track A · Classic<br/>Layout → OCR → KIE"]
-    API -->|"/parse/vlm"| TB["Track B · VLM<br/>Prompt → VLM → Parser"]
-    TA --> SCHEMA["UnifiedDocumentOutput<br/>src/docai/shared/schema.py"]
-    TB --> SCHEMA
-    SCHEMA --> UI["React + TypeScript UI<br/>frontend/"]
-```
+| Hạng mục | Nội dung |
+| --- | --- |
+| Trích xuất | Các bên, ngày hiệu lực, thời hạn, gia hạn, chấm dứt, thanh toán và các nhóm điều khoản được chọn |
+| Bằng chứng | Nội dung gốc và số trang khi pipeline cung cấp được nguồn tương ứng |
+| Rà soát | Hiển thị kết quả để người dùng đối chiếu; không tự kết luận hợp đồng an toàn hay rủi ro |
 
-| Tiêu chí | Track A — Classic | Track B — VLM |
-| --- | --- | --- |
-| **Chiến lược** | Đa tầng tách biệt: Layout Detection → OCR → Key Information Extraction | Trực tiếp từ ảnh/PDF tài liệu + prompt có cấu trúc |
-| **Module Python** | [`src/docai/track_a/`](src/docai/track_a/) | [`src/docai/track_b/`](src/docai/track_b/) |
-| **CLI kiểm tra** | `python -m docai.track_a` | `python -m docai.track_b` |
-| **API Route** | `POST /parse/classic` | `POST /parse/vlm` |
-| **Đầu ra chuẩn** | `UnifiedDocumentOutput` | `UnifiedDocumentOutput` |
-| **Tình trạng** | Scaffold (`501`) | Scaffold (`501`) |
+## Hai hướng xử lý
 
-`track_a` và `track_b` chỉ được import `docai.shared`, không import lẫn nhau.
-Chỉ bổ sung phần hỗ trợ mới khi đã chọn model và có đầu việc cụ thể.
+Track A tách xử lý thành layout, OCR và trích xuất điều khoản. Track B đưa tài
+liệu cùng chỉ dẫn vào mô hình thị giác-ngôn ngữ rồi chuẩn hóa kết quả. Cả hai
+hướng dùng chung ranh giới đầu ra và phải giữ liên kết tới nội dung nguồn.
 
----
+| Hướng | Luồng xử lý |
+| --- | --- |
+| **Track A · Classic** | Layout → OCR → trích xuất clause |
+| **Track B · VLM** | Tài liệu + chỉ dẫn → mô hình thị giác-ngôn ngữ → kết quả có cấu trúc |
 
-## Cấu trúc repository
+## Datasets
 
-```text
-.
-├── README.md, AGENTS.md, CODEOWNERS
-├── pyproject.toml, requirements.txt, docker-compose.yml, .gitignore
-├── src/docai/
-│   ├── __init__.py, api.py
-│   ├── shared/              Schema và config dùng chung
-│   ├── track_a/             Pipeline và CLI của Thành viên A
-│   └── track_b/             Parser và CLI của Thành viên B
-├── tests/
-│   ├── conftest.py, shared/
-│   ├── track_a/
-│   └── track_b/
-├── notebooks/               01-eda.ipynb cũ; track_a/, track_b/
-├── data/                    raw/, processed/ (chỉ .gitkeep trong Git)
-├── frontend/                React + TypeScript + Vite
-└── docs/
-    ├── architecture.md
-    └── tasks/               shared.md, track-a.md, track-b.md
-```
+| STT | Dataset | Phân loại | Nội dung |
+| --- | --- | --- | --- |
+| 1 | [CUAD v1](https://huggingface.co/datasets/theatticusproject/cuad/tree/main/CUAD_v1) | Hợp đồng | Hợp đồng thương mại với nhãn đoạn văn bản thuộc 41 nhóm điều khoản. |
 
-`notebooks/01-eda.ipynb` còn tham chiếu package cũ và chưa chạy được theo source hiện tại.
+Dữ liệu thô không được lưu trong Git. Xem [data/raw/README.md](data/raw/README.md)
+để biết cấu trúc dataset hiện có.
 
----
+## Chạy cục bộ
 
-## Chạy local
+### Backend
 
-### 1. Cài đặt môi trường & chạy Backend API
+Yêu cầu Python 3.10 trở lên. Từ thư mục gốc:
 
-Yêu cầu **Python 3.10+**. Từ thư mục gốc của repository:
-
-```powershell
+~~~powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -e ".[api]"
 uvicorn docai.api:app --reload --host 127.0.0.1 --port 8000
-```
+~~~
 
-Sau khi khởi động, kiểm tra service tại `http://127.0.0.1:8000/health` hoặc tài liệu Swagger tại `http://127.0.0.1:8000/docs`.
+### Frontend
 
-### 2. Chạy Frontend (trong terminal khác)
+Yêu cầu Node.js 18 trở lên. Trong terminal khác:
 
-Yêu cầu **Node.js 18+**:
-
-```powershell
+~~~powershell
 cd frontend
 npm install
 npm run dev
-```
+~~~
 
-Vite chuyển các request `/api` tới FastAPI ở cổng `8000`.
-
-### 3. Chạy bằng Docker Compose (tùy chọn)
-
-```powershell
-docker compose up --build
-```
-
-### 4. Chạy CLI kiểm tra scaffold
-
-Các lệnh CLI hiện chỉ kiểm tra tính hợp lệ của tham số đầu vào và in thông tin scaffold (chưa chạy inference model):
-
-```powershell
-python -m docai.track_a --image path/to/document.jpg
-python -m docai.track_b --image path/to/document.jpg --type invoice
-```
-
----
-
-## API
-
-| Endpoint | Method | Chức năng | Trạng thái hiện tại |
-| --- | --- | --- | --- |
-| `/health` | `GET` | Kiểm tra trạng thái hoạt động và phiên bản service | `200 OK` |
-| `/parse/classic` | `POST` | Trích xuất tài liệu theo pipeline Track A (`file`, `document_type`) | `501 Not Implemented` |
-| `/parse/vlm` | `POST` | Trích xuất tài liệu theo pipeline Track B (`file`, `document_type`) | `501 Not Implemented` |
-
-> [!IMPORTANT]
-> **Đồng bộ Schema:** Mọi thay đổi đối với [`src/docai/shared/schema.py`](src/docai/shared/schema.py) bắt buộc phải được cập nhật tương ứng trong [`frontend/src/types/document.ts`](frontend/src/types/document.ts) và được cả hai Track review.
-
----
-
-## Kiểm thử & Tài liệu
-
-Chạy test Python hiện có sau khi cài package:
-
-```powershell
-pytest -q
-```
-
-### Tài liệu tham khảo trong repo
-
-- [Kiến trúc hệ thống và hai processing Track](docs/architecture.md)
-- [Kế hoạch chung, ownership và workstream Data/Product/Research](docs/tasks/shared.md)
-- [Kế hoạch Track A](docs/tasks/track-a.md)
-- [Kế hoạch Track B](docs/tasks/track-b.md)
-- [Quy tắc repository (`AGENTS.md`)](AGENTS.md)
-
----
-
-## Giấy phép
-
-Phát hành theo giấy phép **Apache-2.0**.
+\n

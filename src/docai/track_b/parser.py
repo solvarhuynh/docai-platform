@@ -1,4 +1,4 @@
-"""Parser VLM của Track B."""
+"""Parser VLM dùng chung cho scaffold Track B, giới hạn ở hợp đồng."""
 
 import json
 from pathlib import Path
@@ -8,23 +8,21 @@ from docai.shared.schema import DocumentType, UnifiedDocumentOutput
 
 
 class VLMDocumentParser:
-    """Tạo prompt và kiểm tra response; kết nối model chưa được triển khai."""
+    """Tạo prompt hợp đồng và kiểm tra response; model chưa được kết nối."""
 
     def __init__(self, model_name: str | None = None) -> None:
         self.model_name = model_name
         self.endpoint_url = None
 
     def build_prompt(self, document_type: DocumentType) -> str:
-        if document_type in (DocumentType.INVOICE, DocumentType.RECEIPT):
-            request = "seller, invoice_date, total_amount, tax_amount, line_items"
-        elif document_type == DocumentType.CONTRACT:
-            request = "parties, agreement_date, governing_law, key clauses and page evidence"
-        else:
-            request = "document type and supported fields"
+        if document_type != DocumentType.CONTRACT:
+            raise ValueError("DocAI hiện chỉ xử lý hợp đồng.")
+        request = "parties, effective dates, key clauses, verbatim clause text, and source page"
         return (
-            "Extract only information supported by the document. Do not infer missing values. "
+            "Extract only information supported by the contract. Do not infer missing values "
+            "or provide legal advice. "
             f"Return JSON for document_type={document_type.value} with fields for: {request}. "
-            "Each field must include field_name, field_value, confidence, page_number, raw_text, "
+            "Each field must include field_name, field_value, page_number, raw_text, "
             "and bounding_box when available."
         )
 
@@ -35,6 +33,8 @@ class VLMDocumentParser:
     def parse_raw_json_to_output(
         raw_json: str, document_type: DocumentType, latency_ms: float | None = None
     ) -> UnifiedDocumentOutput:
+        if document_type != DocumentType.CONTRACT:
+            raise ValueError("DocAI hiện chỉ xử lý hợp đồng.")
         payload = json.loads(raw_json)
         payload.setdefault("document_type", document_type.value)
         payload.setdefault("pipeline_track", "track_b_vlm")

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "docai"
 version = "0.1.0"
-description = "Small FastAPI service with Classic and VLM document processing tracks."
+description = "Contract review assistant for long documents."
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
